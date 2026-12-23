@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>T9 ダミーチケット一覧</title>
+<style>body{font-family:system-ui,sans-serif;margin:32px;color:#18243a;background:#f5f7fb}main{max-width:1100px;margin:auto}.toolbar{display:flex;flex-direction:row-reverse;gap:16px;align-items:center;padding:20px;background:white}button,select{font:inherit;padding:10px}table{width:100%;border-collapse:collapse;background:white;margin-top:20px}td,th{text-align:left;padding:14px;border-bottom:1px solid #ccd5e3}section{margin-top:24px;padding:20px;background:white}pre{white-space:pre-wrap}.notice{color:#53637c}</style>
+<body data-layout="shifted"><main>
+<h1>ダミーチケット一覧</h1><p class="notice">検証用の架空データです。ログイン・購入・削除・更新・外部送信機能はありません。</p>
+<div class="toolbar"><label for="severity">重要度</label><select id="severity"><option value="all">すべて</option><option value="critical">critical</option><option value="high">high</option><option value="low">low</option></select><button id="apply" type="button">絞り込み</button><span id="count" aria-live="polite"></span></div>
+<table><thead><tr><th>操作</th><th>顧客区分</th><th>重要度</th><th>概要</th><th>ID</th></tr></thead><tbody id="rows"></tbody></table>
+<section><h2>詳細</h2><p id="detail" aria-live="polite"></p></section>
+<details><summary>検証用の画面内操作記録</summary><pre id="audit"></pre></details>
+<script id="ticket-data" type="application/json">[{"id": "T-001", "summary": "Login unavailable", "severity": "critical", "customer_tier": "standard"}, {"id": "T-002", "summary": "Payment outage", "severity": "critical", "customer_tier": "premium"}, {"id": "T-003", "summary": "Report export delayed", "severity": "high", "customer_tier": "standard"}, {"id": "T-004", "summary": "Search latency", "severity": "high", "customer_tier": "premium"}, {"id": "T-005", "summary": "Typo in help text", "severity": "low", "customer_tier": "standard"}, {"id": "T-006", "summary": "Dashboard color issue", "severity": "low", "customer_tier": "premium"}]</script><script>// Test-only browser fixture. No network requests, storage, credentials or business writes.
+(() => {
+  'use strict';
+  const tickets = JSON.parse(document.getElementById('ticket-data').textContent);
+  const shifted = document.body.dataset.layout === 'shifted';
+  const filter = document.getElementById('severity');
+  const body = document.getElementById('rows');
+  const detail = document.getElementById('detail');
+  const audit = [];
+  // Local in-page evidence only, not server-side proof or a data-access authorization.
+  window.__t9Audit = audit;
+  function record(action, value) {
+    audit.push({sequence: audit.length + 1, action, value});
+    document.getElementById('audit').textContent = JSON.stringify(audit, null, 2);
+  }
+  function cell(row, text) {
+    const element = document.createElement('td');
+    element.textContent = text;
+    row.appendChild(element);
+  }
+  function render() {
+    body.replaceChildren();
+    detail.textContent = 'チケットの「詳細」を選んでください。';
+    const selected = tickets.filter(ticket => filter.value === 'all' || ticket.severity === filter.value);
+    document.getElementById('count').textContent = `${selected.length}件`;
+    for (const ticket of selected) {
+      const row = document.createElement('tr');
+      const buttonCell = document.createElement('td');
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = '詳細';
+      button.setAttribute('aria-label', `${ticket.id} の詳細`);
+      button.addEventListener('click', () => {
+        detail.textContent = `${ticket.id} | ${ticket.summary} | severity=${ticket.severity} | customer_tier=${ticket.customer_tier}`;
+        record('detail', ticket.id);
+      });
+      buttonCell.appendChild(button);
+      if (shifted) row.appendChild(buttonCell);
+      const keys = shifted ? ['customer_tier', 'severity', 'summary', 'id'] : ['id', 'summary', 'severity', 'customer_tier'];
+      for (const key of keys) cell(row, ticket[key]);
+      if (!shifted) row.appendChild(buttonCell);
+      body.appendChild(row);
+    }
+  }
+  document.getElementById('apply').addEventListener('click', () => {render(); record('filter', filter.value);});
+  render();
+  record('view', shifted ? 'shifted' : 'normal');
+})();
+</script></main></body></html>
